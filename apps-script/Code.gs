@@ -1,4 +1,4 @@
-// CODE.GS VERSION 2.10.0 - 2026-11-02 (paste this whole file; the same version is shown by opening the /exec link)
+// CODE.GS VERSION 2.10.1 - 2026-12-19 (notice emails switchable: Script Property EMAILS_OFF) (paste this whole file; the same version is shown by opening the /exec link)
 /**
  * EcoOils Disciplinary Record - multi-user backend
  *
@@ -444,7 +444,7 @@ function notifyICs_(company, date, viol) {
   try {
     users_().forEach(function (u) {
       if (norm_(u.role) !== 'ic' || norm_(u.active) === 'no' || norm_(u.company) !== norm_(company) || !u.email) return;
-      MailApp.sendEmail({ to: u.email, subject: 'EcoOils Disciplinary Record - new safety warning for ' + company + ': please enter the details',
+      sendNotice_({ to: u.email, subject: 'EcoOils Disciplinary Record - new safety warning for ' + company + ': please enter the details',
         body: 'HSSE has posted a safety warning for ' + company + ' (date ' + date + ').\nViolation: ' + viol + '\n\nPlease enter the worker badge number, name, position and warning level within the day.\nOpen: ' + APP_URL + '\nSign in with your email and PIN (Forgot PIN? sets a new one).\n\nIf the details are not entered you will get a reminder every morning at about 08:00.\n\nEcoOils Mentari Project - HSSE' });
       n++;
     });
@@ -460,7 +460,7 @@ function remindICs() {
     if (!mine.length) return;
     var oldest = mine.map(function (r) { return r.date; }).sort()[0];
     var days = Math.round((new Date(today) - new Date(oldest)) / 86400000);
-    MailApp.sendEmail({ to: u.email, subject: 'EcoOils Disciplinary Record - ' + mine.length + ' warning(s) waiting for your details',
+    sendNotice_({ to: u.email, subject: 'EcoOils Disciplinary Record - ' + mine.length + ' warning(s) waiting for your details',
       body: mine.length + ' safety warning(s) for ' + u.company + ' are waiting for you to enter the badge number, name, position and level.\nOldest: ' + oldest + ' (' + days + ' days).\n\nOpen: ' + APP_URL + '\nSign in with your email and PIN (Forgot PIN? sets a new one).\n\nEcoOils Mentari Project - HSSE' });
     sent++;
   });
@@ -628,3 +628,9 @@ function migrateLegacy() {
   var res = import_({ records: recs }, { email: Session.getEffectiveUser().getEmail(), role: 'admin' });
   Logger.log(JSON.stringify(res));
 }
+
+/* ===== EMAILS SWITCH =====
+   Notices, digests and reminders are OFF unless Script Property EMAILS_OFF = no (Project Settings > Script properties).
+   PIN / OTP / login codes are never switched off, so "Forgot PIN" keeps working. */
+function emailsOff_() { try { return String(PropertiesService.getScriptProperties().getProperty('EMAILS_OFF') || 'yes').toLowerCase() !== 'no'; } catch (e) { return true; } }
+function sendNotice_() { if (emailsOff_()) { try { Logger.log('Notice email suppressed (EMAILS_OFF)'); } catch (e) {} return; } return MailApp.sendEmail.apply(MailApp, arguments); }
